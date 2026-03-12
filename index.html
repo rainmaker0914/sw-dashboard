@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SW중심대학 정량실적 대시보드 | 한양대학교 ERICA 2025</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --primary: #003876;
+      --accent: #E8452C;
+      --accent2: #F5A623;
+      --green: #27AE60;
+      --light-bg: #F4F6FA;
+      --card-bg: #FFFFFF;
+      --border: #DDE3EE;
+      --text: #1A2340;
+      --text-muted: #6B7A99;
+      --shadow: 0 2px 12px rgba(0,56,118,0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Pretendard', 'Noto Sans KR', Arial, sans-serif;
+      background: var(--light-bg);
+      color: var(--text);
+    }
+
+    /* ── Header ── */
+    header {
+      background: linear-gradient(135deg, #003876 0%, #00529C 100%);
+      color: #fff;
+      padding: 28px 40px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 16px rgba(0,0,0,0.18);
+    }
+    header .logo-area h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.3px; }
+    header .logo-area p { font-size: 13px; color: rgba(255,255,255,0.72); margin-top: 4px; }
+    header .badge {
+      background: rgba(255,255,255,0.15);
+      border: 1px solid rgba(255,255,255,0.3);
+      border-radius: 20px;
+      padding: 6px 16px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    /* ── Layout ── */
+    main { max-width: 1400px; margin: 0 auto; padding: 28px 28px 60px; }
+
+    /* ── Section title ── */
+    .section-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--primary);
+      margin: 32px 0 14px;
+      padding-left: 10px;
+      border-left: 4px solid var(--accent);
+    }
+
+    /* ── KPI Cards ── */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 14px;
+    }
+    .kpi-card {
+      background: var(--card-bg);
+      border-radius: 12px;
+      padding: 20px 18px;
+      box-shadow: var(--shadow);
+      border-top: 3px solid var(--primary);
+      transition: transform .15s;
+    }
+    .kpi-card:hover { transform: translateY(-2px); }
+    .kpi-card.exceed { border-top-color: var(--green); }
+    .kpi-card.below  { border-top-color: var(--accent); }
+    .kpi-card .label { font-size: 12px; color: var(--text-muted); margin-bottom: 8px; line-height: 1.4; }
+    .kpi-card .value { font-size: 28px; font-weight: 800; color: var(--primary); }
+    .kpi-card.exceed .value { color: var(--green); }
+    .kpi-card.below  .value { color: var(--accent); }
+    .kpi-card .unit  { font-size: 13px; font-weight: 400; color: var(--text-muted); margin-left: 3px; }
+    .kpi-card .meta  { font-size: 11px; color: var(--text-muted); margin-top: 8px; }
+    .kpi-card .meta span { color: var(--text); font-weight: 600; }
+    .kpi-badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 10px;
+      margin-top: 6px;
+    }
+    .badge-exceed { background: #D4EDDA; color: #155724; }
+    .badge-below  { background: #F8D7DA; color: #721c24; }
+    .badge-met    { background: #D1ECF1; color: #0c5460; }
+
+    /* ── Chart Cards ── */
+    .chart-grid {
+      display: grid;
+      gap: 16px;
+    }
+    .chart-grid.cols2 { grid-template-columns: repeat(2, 1fr); }
+    .chart-grid.cols3 { grid-template-columns: repeat(3, 1fr); }
+    .chart-grid.cols12 { grid-template-columns: 1fr 2fr; }
+    .chart-grid.cols21 { grid-template-columns: 2fr 1fr; }
+
+    .chart-card {
+      background: var(--card-bg);
+      border-radius: 12px;
+      padding: 22px 20px;
+      box-shadow: var(--shadow);
+    }
+    .chart-card h3 {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 16px;
+    }
+    .chart-card .chart-wrap { position: relative; }
+
+    /* ── Table ── */
+    .table-card {
+      background: var(--card-bg);
+      border-radius: 12px;
+      padding: 22px 20px;
+      box-shadow: var(--shadow);
+      overflow-x: auto;
+    }
+    .table-card h3 {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 14px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    thead tr { background: #EEF2FA; }
+    th { padding: 10px 12px; text-align: left; font-weight: 700; color: var(--primary); white-space: nowrap; }
+    td { padding: 9px 12px; border-bottom: 1px solid var(--border); color: var(--text); }
+    tbody tr:hover { background: #F8FAFF; }
+    .tag {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 8px;
+      font-weight: 600;
+    }
+    .tag-sw   { background: #D4EDDA; color: #155724; }
+    .tag-other{ background: #FFF3CD; color: #856404; }
+    .tag-re   { background: #D1ECF1; color: #0c5460; }
+    .tag-ir   { background: #F8D7DA; color: #721c24; }
+
+    /* ── Progress bar ── */
+    .prog-row { margin-bottom: 14px; }
+    .prog-label { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 5px; }
+    .prog-label .name { color: var(--text); font-weight: 600; }
+    .prog-label .vals { color: var(--text-muted); }
+    .prog-bar-bg { background: #EEF2FA; border-radius: 6px; height: 10px; overflow: hidden; }
+    .prog-bar { height: 100%; border-radius: 6px; transition: width .5s; }
+    .prog-bar.green { background: linear-gradient(90deg, #27AE60, #6BCF9F); }
+    .prog-bar.blue  { background: linear-gradient(90deg, #003876, #4A90D9); }
+    .prog-bar.red   { background: linear-gradient(90deg, #E8452C, #F5A623); }
+
+    /* ── Satisfaction gauge ── */
+    .gauge-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 8px;
+    }
+    .gauge-item { text-align: center; }
+    .gauge-item .g-label { font-size: 11px; color: var(--text-muted); margin-bottom: 8px; }
+    .gauge-item .g-score { font-size: 32px; font-weight: 800; color: var(--primary); line-height: 1; }
+    .gauge-item .g-sub   { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+
+    /* ── Responsive ── */
+    @media (max-width: 900px) {
+      .chart-grid.cols2,
+      .chart-grid.cols3,
+      .chart-grid.cols12,
+      .chart-grid.cols21 { grid-template-columns: 1fr; }
+      header { flex-direction: column; gap: 12px; text-align: center; }
+      main { padding: 16px 14px 40px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo-area">
+    <h1>🎓 한양대학교 ERICA — SW중심대학 정량실적 대시보드</h1>
+    <p>2025년도 SW중심대학 지원사업 정량실적조사 | 제출일: 2026. 03. 18.</p>
+  </div>
+  <div class="badge">사업코드 2024-0-00058</div>
+</header>
+
+<main>
+
+  <!-- ===== 공통성과지표 KPI ===== -->
+  <div class="section-title">📊 공통성과지표 — 목표 대비 실적</div>
+
+  <div class="kpi-grid">
+    <div class="kpi-card exceed">
+      <div class="label">SW전공/융합과정 참여인원</div>
+      <div class="value">2,133<span class="unit">명</span></div>
+      <div class="meta">목표 <span>1,800명</span></div>
+      <span class="kpi-badge badge-exceed">▲ 목표 초과 +18.5%</span>
+    </div>
+    <div class="kpi-card exceed">
+      <div class="label">SW전공/융합과정 배출인원</div>
+      <div class="value">506<span class="unit">명</span></div>
+      <div class="meta">목표 <span>340명</span></div>
+      <span class="kpi-badge badge-exceed">▲ 목표 초과 +48.8%</span>
+    </div>
+    <div class="kpi-card exceed">
+      <div class="label">온라인 강좌 외부사이트 개설</div>
+      <div class="value">48<span class="unit">건</span></div>
+      <div class="meta">목표 <span>22건</span></div>
+      <span class="kpi-badge badge-exceed">▲ 목표 초과 +118%</span>
+    </div>
+    <div class="kpi-card exceed">
+      <div class="label">SW전공생 창업률</div>
+      <div class="value">9.57<span class="unit">%</span></div>
+      <div class="meta">목표 <span>6.0%</span></div>
+      <span class="kpi-badge badge-exceed">▲ 목표 초과 +59.5%</span>
+    </div>
+    <div class="kpi-card exceed">
+      <div class="label">수혜학생 만족도</div>
+      <div class="value">94.14<span class="unit">점</span></div>
+      <div class="meta">목표 <span>90.2점</span></div>
+      <span class="kpi-badge badge-exceed">▲ 목표 초과</span>
+    </div>
+    <div class="kpi-card exceed">
+      <div class="label">기업 만족도</div>
+      <div class="value">95.9<span class="unit">점</span></div>
+      <div class="meta">목표 <span>91점</span></div>
+      <span class="kpi-badge badge-exceed">▲ 목표 초과</span>
+    </div>
+    <div class="kpi-card exceed">
+      <div class="label">인턴십 이수율</div>
+      <div class="value">28.4<span class="unit">%</span></div>
+      <div class="meta">목표 <span>25.0%</span></div>
+      <span class="kpi-badge badge-exceed">▲ 목표 초과</span>
+    </div>
+    <div class="kpi-card exceed">
+      <div class="label">산학협력 프로젝트 참여율</div>
+      <div class="value">28.6<span class="unit">%</span></div>
+      <div class="meta">목표 <span>27.0%</span></div>
+      <span class="kpi-badge badge-exceed">▲ 목표 초과</span>
+    </div>
+    <div class="kpi-card exceed">
+      <div class="label">온/오프라인 교육콘텐츠 활용</div>
+      <div class="value">12<span class="unit">건</span></div>
+      <div class="meta">목표 <span>8건</span></div>
+      <span class="kpi-badge badge-exceed">▲ 목표 초과 +50%</span>
+    </div>
+    <div class="kpi-card met">
+      <div class="label">신기술 신규개설 과목수</div>
+      <div class="value">11<span class="unit">개</span></div>
+      <div class="meta">목표 <span>10개</span></div>
+      <span class="kpi-badge badge-met">▲ 목표 달성</span>
+    </div>
+    <div class="kpi-card below">
+      <div class="label">SW전공생 취업률</div>
+      <div class="value">64.6<span class="unit">%</span></div>
+      <div class="meta">목표 <span>72.2%</span></div>
+      <span class="kpi-badge badge-below">▼ 목표 미달 -7.6%p</span>
+    </div>
+    <div class="kpi-card below">
+      <div class="label">인턴십 연계 취업률</div>
+      <div class="value">0<span class="unit">%</span></div>
+      <div class="meta">목표 <span>2.8%</span></div>
+      <span class="kpi-badge badge-below">▼ 목표 미달</span>
+    </div>
+  </div>
+
+  <!-- ===== 목표 대비 실적 비교 차트 ===== -->
+  <div class="section-title">📈 주요 지표 목표 대비 달성률</div>
+
+  <div class="chart-grid cols2">
+    <div class="chart-card">
+      <h3>핵심 성과지표 달성률 (목표=100%)</h3>
+      <div class="chart-wrap" style="height:320px">
+        <canvas id="achievementChart"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <h3>목표 vs 실적 — 인원 지표</h3>
+      <div class="chart-wrap" style="height:320px">
+        <canvas id="headcountChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 참여학과 ===== -->
+  <div class="section-title">🏫 참여학과 현황</div>
+
+  <div class="chart-grid cols12">
+    <div class="chart-card">
+      <h3>학과별 교원 구성</h3>
+      <div class="chart-wrap" style="height:280px">
+        <canvas id="facultyChart"></canvas>
+      </div>
+    </div>
+    <div class="table-card">
+      <h3>참여학과 상세</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>단과대학</th>
+            <th>학과명</th>
+            <th>전임</th>
+            <th>비전임</th>
+            <th>계</th>
+            <th>산업경력5년+</th>
+            <th>입학정원</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>소프트웨어융합</td><td>컴퓨터학부</td><td>22</td><td>17</td><td><strong>39</strong></td><td>13</td><td>80</td></tr>
+          <tr><td>소프트웨어융합</td><td>인공지능학과</td><td>8</td><td>—</td><td><strong>8</strong></td><td>1</td><td>66</td></tr>
+          <tr><td>소프트웨어융합</td><td>ICT융합학부</td><td>9</td><td>12</td><td><strong>21</strong></td><td>13</td><td>60</td></tr>
+          <tr><td>과학기술융합</td><td>수리데이터사이언스학과</td><td>6</td><td>6</td><td><strong>12</strong></td><td>1</td><td>27</td></tr>
+          <tr><td>공학대학</td><td>로봇공학과</td><td>9</td><td>2</td><td><strong>11</strong></td><td>7</td><td>58</td></tr>
+          <tr style="background:#EEF2FA;font-weight:700"><td colspan="2">합계</td><td>54</td><td>37</td><td>91</td><td>35</td><td>291</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ===== 교육과정 ===== -->
+  <div class="section-title">📚 교육과정 현황</div>
+
+  <div class="chart-grid cols3">
+    <div class="chart-card">
+      <h3>SW전공 교과목 현황</h3>
+      <div class="chart-wrap" style="height:240px">
+        <canvas id="courseChart"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <h3>수혜인원 구성 (재학생)</h3>
+      <div class="chart-wrap" style="height:240px">
+        <canvas id="beneficiaryChart"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <h3>배출인원 구성 (졸업생)</h3>
+      <div class="chart-wrap" style="height:240px">
+        <canvas id="graduateChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- SW 기초 교육 -->
+  <div class="chart-grid cols2" style="margin-top:16px">
+    <div class="chart-card">
+      <h3>SW 기초교육 — 전교생 대상 현황</h3>
+      <div style="display:grid; grid-template-columns: repeat(3,1fr); gap:12px; margin-top:8px;">
+        <div style="text-align:center; padding:16px; background:#EEF2FA; border-radius:10px;">
+          <div style="font-size:11px;color:#6B7A99;margin-bottom:6px;">의무이수 적용 학번</div>
+          <div style="font-size:26px;font-weight:800;color:#003876;">2017</div>
+          <div style="font-size:11px;color:#6B7A99;">학번부터</div>
+        </div>
+        <div style="text-align:center; padding:16px; background:#EEF2FA; border-radius:10px;">
+          <div style="font-size:11px;color:#6B7A99;margin-bottom:6px;">전교생 재학생</div>
+          <div style="font-size:26px;font-weight:800;color:#003876;">10,556</div>
+          <div style="font-size:11px;color:#6B7A99;">명</div>
+        </div>
+        <div style="text-align:center; padding:16px; background:#EEF2FA; border-radius:10px;">
+          <div style="font-size:11px;color:#6B7A99;margin-bottom:6px;">1학년 입학정원</div>
+          <div style="font-size:26px;font-weight:800;color:#003876;">2,022</div>
+          <div style="font-size:11px;color:#6B7A99;">명 (정원내)</div>
+        </div>
+      </div>
+      <div style="margin-top:14px;">
+        <div class="prog-row">
+          <div class="prog-label"><span class="name">SW기초과목 이수율</span><span class="vals">실적 108.7% / 목표 100%</span></div>
+          <div class="prog-bar-bg"><div class="prog-bar green" style="width:100%"></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="chart-card">
+      <h3>목표 대비 달성 현황 — 인턴·창업</h3>
+      <div class="prog-row" style="margin-top:8px;">
+        <div class="prog-label"><span class="name">인턴십 이수율</span><span class="vals">실적 28.4% / 목표 25.0%</span></div>
+        <div class="prog-bar-bg"><div class="prog-bar green" style="width:100%"></div></div>
+      </div>
+      <div class="prog-row">
+        <div class="prog-label"><span class="name">산학협력 참여율</span><span class="vals">실적 28.6% / 목표 27.0%</span></div>
+        <div class="prog-bar-bg"><div class="prog-bar green" style="width:100%"></div></div>
+      </div>
+      <div class="prog-row">
+        <div class="prog-label"><span class="name">SW창업률</span><span class="vals">실적 9.6% / 목표 6.0%</span></div>
+        <div class="prog-bar-bg"><div class="prog-bar green" style="width:100%"></div></div>
+      </div>
+      <div class="prog-row">
+        <div class="prog-label"><span class="name">SW취업률</span><span class="vals">실적 64.6% / 목표 72.2%</span></div>
+        <div class="prog-bar-bg"><div class="prog-bar red" style="width:89%"></div></div>
+      </div>
+      <div class="prog-row">
+        <div class="prog-label"><span class="name">인턴십 연계 취업률</span><span class="vals">실적 0.0% / 목표 2.8%</span></div>
+        <div class="prog-bar-bg"><div class="prog-bar red" style="width:2%"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 취업 ===== -->
+  <div class="section-title">💼 취업 현황</div>
+
+  <div class="chart-grid cols21">
+    <div class="chart-card">
+      <h3>학과별 졸업자 / 취업자 현황</h3>
+      <div class="chart-wrap" style="height:280px">
+        <canvas id="employChart"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <h3>전체 취업률</h3>
+      <div class="chart-wrap" style="height:280px">
+        <canvas id="employRateChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 창업 ===== -->
+  <div class="section-title">🚀 창업 현황</div>
+
+  <div class="chart-grid cols2">
+    <div class="chart-card">
+      <h3>창업 분야별 현황</h3>
+      <div class="chart-wrap" style="height:260px">
+        <canvas id="startupTypeChart"></canvas>
+      </div>
+    </div>
+    <div class="table-card">
+      <h3>창업기업 목록 (2025년)</h3>
+      <table>
+        <thead>
+          <tr><th>창업기업명</th><th>분야</th><th>소속학과</th><th>재학상태</th><th>창업일</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>뚱뽭</td><td><span class="tag tag-sw">SW</span></td><td>ICT융합학부</td><td>졸업생</td><td>2025.02</td></tr>
+          <tr><td>프로모(PROMO)</td><td><span class="tag tag-sw">SW</span></td><td>ICT융합학부</td><td>재학생</td><td>2025.04</td></tr>
+          <tr><td>크리스토퍼왓슨</td><td><span class="tag tag-sw">SW</span></td><td>로봇공학과</td><td>휴학생</td><td>2025.05</td></tr>
+          <tr><td>원브릿지(OneBridge)</td><td><span class="tag tag-sw">SW</span></td><td>ICT융합학부</td><td>졸업생</td><td>2025.06</td></tr>
+          <tr><td>일로만나</td><td><span class="tag tag-sw">SW</span></td><td>컴퓨터학부</td><td>졸업생</td><td>2025.08</td></tr>
+          <tr><td>프록스(PROX)</td><td><span class="tag tag-sw">SW</span></td><td>ICT융합학부</td><td>휴학생</td><td>2025.09</td></tr>
+          <tr><td>부동산커넥트</td><td><span class="tag tag-sw">SW</span></td><td>컴퓨터학부</td><td>재학생</td><td>2025.10</td></tr>
+          <tr><td>코스모스</td><td><span class="tag tag-sw">SW</span></td><td>인공지능학과</td><td>재학생</td><td>2025.11</td></tr>
+          <tr><td>에이오피(AOP)</td><td><span class="tag tag-sw">SW</span></td><td>컴퓨터학부</td><td>재학생</td><td>2025.11</td></tr>
+          <tr><td>스튜디오바이아</td><td><span class="tag tag-other">기타</span></td><td>ICT융합학부</td><td>졸업생</td><td>2025.07</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ===== 인턴십 ===== -->
+  <div class="section-title">🏢 인턴십 현황</div>
+
+  <div class="chart-grid cols3">
+    <div class="chart-card">
+      <h3>인턴십 교육방식 비율</h3>
+      <div class="chart-wrap" style="height:240px">
+        <canvas id="internModeChart"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <h3>인턴십 참여인원</h3>
+      <div style="margin-top:8px;">
+        <div class="prog-row">
+          <div class="prog-label"><span class="name">국내 인턴십</span><span class="vals">380명</span></div>
+          <div class="prog-bar-bg"><div class="prog-bar blue" style="width:100%"></div></div>
+        </div>
+        <div class="prog-row">
+          <div class="prog-label"><span class="name">국외 인턴십</span><span class="vals">0명</span></div>
+          <div class="prog-bar-bg"><div class="prog-bar blue" style="width:1%"></div></div>
+        </div>
+        <div class="prog-row">
+          <div class="prog-label"><span class="name">대면</span><span class="vals">0명</span></div>
+          <div class="prog-bar-bg"><div class="prog-bar green" style="width:1%"></div></div>
+        </div>
+        <div class="prog-row">
+          <div class="prog-label"><span class="name">비대면</span><span class="vals">380명</span></div>
+          <div class="prog-bar-bg"><div class="prog-bar green" style="width:100%"></div></div>
+        </div>
+      </div>
+      <div style="margin-top:12px; padding:12px; background:#EEF2FA; border-radius:8px; font-size:13px;">
+        <div style="font-weight:700; color:#003876; font-size:20px;">380명</div>
+        <div style="color:#6B7A99; font-size:11px; margin-top:2px;">총 인턴십 참여인원</div>
+      </div>
+    </div>
+    <div class="chart-card">
+      <h3>인턴십 건수</h3>
+      <div style="margin-top:8px;">
+        <div class="prog-row">
+          <div class="prog-label"><span class="name">국내 대면</span><span class="vals">1건</span></div>
+          <div class="prog-bar-bg"><div class="prog-bar blue" style="width:1.3%"></div></div>
+        </div>
+        <div class="prog-row">
+          <div class="prog-label"><span class="name">국내 비대면</span><span class="vals">75건</span></div>
+          <div class="prog-bar-bg"><div class="prog-bar blue" style="width:100%"></div></div>
+        </div>
+        <div class="prog-row">
+          <div class="prog-label"><span class="name">국외 인턴십</span><span class="vals">0건</span></div>
+          <div class="prog-bar-bg"><div class="prog-bar blue" style="width:1%"></div></div>
+        </div>
+      </div>
+      <div style="margin-top:12px; padding:12px; background:#EEF2FA; border-radius:8px; font-size:13px;">
+        <div style="font-weight:700; color:#003876; font-size:20px;">76건</div>
+        <div style="color:#6B7A99; font-size:11px; margin-top:2px;">총 인턴십 프로그램 건수</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 해외교육 ===== -->
+  <div class="section-title">✈️ 해외교육 현황</div>
+
+  <div class="chart-grid cols2">
+    <div class="chart-card">
+      <h3>해외교육 프로그램 유형별 현황</h3>
+      <div class="chart-wrap" style="height:240px">
+        <canvas id="abroadChart"></canvas>
+      </div>
+    </div>
+    <div class="table-card">
+      <h3>해외교육 프로그램 목록</h3>
+      <table>
+        <thead>
+          <tr><th>프로그램명</th><th>구분</th><th>교육방식</th><th>국가</th><th>교육기간</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>글로벌캡스톤디자인</td><td><span class="tag tag-re">해외교육</span></td><td>비대면</td><td>미국(Dalton)</td><td>365일</td></tr>
+          <tr><td>글로벌캡스톤디자인</td><td><span class="tag tag-re">해외교육</span></td><td>비대면</td><td>미국(NEXED)</td><td>365일</td></tr>
+          <tr><td>글로벌캡스톤디자인</td><td><span class="tag tag-re">해외교육</span></td><td>비대면</td><td>미국(UNLV)</td><td>365일</td></tr>
+          <tr><td>교환학생 프로그램</td><td><span class="tag tag-ir">교환학생</span></td><td>대면</td><td>미국(UC San Diego)</td><td>266일</td></tr>
+          <tr><td>글로벌SW창업디자인1</td><td><span class="tag tag-re">해외교육</span></td><td>비대면</td><td>미국(UNLV)</td><td>112일</td></tr>
+          <tr><td>글로벌탐방 프로그램</td><td><span class="tag tag-re">해외교육</span></td><td>대면</td><td>미국(Silicon Valley)</td><td>8일</td></tr>
+          <tr><td>글로벌SW창업디자인2</td><td><span class="tag tag-re">해외교육</span></td><td>비대면</td><td>미국(글로벌스타트업)</td><td>111일</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ===== 개방형 온라인강좌 ===== -->
+  <div class="section-title">💻 개방형 온라인 강좌 현황</div>
+
+  <div class="chart-grid cols3">
+    <div class="chart-card">
+      <h3>강좌 유형별 비율</h3>
+      <div class="chart-wrap" style="height:240px">
+        <canvas id="moocTypeChart"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <h3>수강 대상별 분포</h3>
+      <div class="chart-wrap" style="height:240px">
+        <canvas id="moocAudienceChart"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <h3>주요 온라인 강좌 지표</h3>
+      <div style="display:grid; gap:10px; margin-top:8px;">
+        <div style="padding:12px; background:#EEF2FA; border-radius:8px; display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:13px; color:#6B7A99;">총 강좌 수</span>
+          <span style="font-size:22px; font-weight:800; color:#003876;">48건</span>
+        </div>
+        <div style="padding:12px; background:#EEF2FA; border-radius:8px; display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:13px; color:#6B7A99;">수강인원 (단방향)</span>
+          <span style="font-size:22px; font-weight:800; color:#003876;">25,698명</span>
+        </div>
+        <div style="padding:12px; background:#EEF2FA; border-radius:8px; display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:13px; color:#6B7A99;">수강인원 (양방향)</span>
+          <span style="font-size:22px; font-weight:800; color:#003876;">2,065명</span>
+        </div>
+        <div style="padding:12px; background:#D4EDDA; border-radius:8px; display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:13px; color:#155724; font-weight:600;">총 수강인원</span>
+          <span style="font-size:22px; font-weight:800; color:#155724;">27,763명</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 산학협력 ===== -->
+  <div class="section-title">🤝 산학협력 현황</div>
+
+  <div class="chart-grid cols2">
+    <div class="chart-card">
+      <h3>산학협력 프로젝트 유형</h3>
+      <div class="chart-wrap" style="height:240px">
+        <canvas id="industryTypeChart"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <h3>산학협력 주요 지표</h3>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:8px;">
+        <div style="padding:16px; background:#EEF2FA; border-radius:10px; text-align:center;">
+          <div style="font-size:11px;color:#6B7A99;margin-bottom:6px;">총 산학협력 건수</div>
+          <div style="font-size:28px;font-weight:800;color:#003876;">48건</div>
+        </div>
+        <div style="padding:16px; background:#EEF2FA; border-radius:10px; text-align:center;">
+          <div style="font-size:11px;color:#6B7A99;margin-bottom:6px;">참여 기업 수</div>
+          <div style="font-size:28px;font-weight:800;color:#003876;">48개사</div>
+        </div>
+        <div style="padding:16px; background:#EEF2FA; border-radius:10px; text-align:center;">
+          <div style="font-size:11px;color:#6B7A99;margin-bottom:6px;">정규과정 건수</div>
+          <div style="font-size:28px;font-weight:800;color:#003876;">10건</div>
+        </div>
+        <div style="padding:16px; background:#EEF2FA; border-radius:10px; text-align:center;">
+          <div style="font-size:11px;color:#6B7A99;margin-bottom:6px;">비정규과정 건수</div>
+          <div style="font-size:28px;font-weight:800;color:#003876;">38건</div>
+        </div>
+        <div style="padding:16px; background:#D4EDDA; border-radius:10px; text-align:center; grid-column:1/-1;">
+          <div style="font-size:11px;color:#155724;margin-bottom:6px;font-weight:600;">참여 학생 수</div>
+          <div style="font-size:32px;font-weight:800;color:#155724;">607명</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 만족도 ===== -->
+  <div class="section-title">⭐ 만족도 현황</div>
+
+  <div class="chart-grid cols2">
+    <div class="chart-card">
+      <h3>학생 만족도 (교육과정별)</h3>
+      <div class="chart-wrap" style="height:260px">
+        <canvas id="satisfactionChart"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <h3>만족도 종합</h3>
+      <div class="gauge-grid">
+        <div class="gauge-item">
+          <div class="g-label">SW전공 학생만족도</div>
+          <div class="g-score" style="color:#27AE60">94.33</div>
+          <div class="g-sub">응답 1,273명</div>
+        </div>
+        <div class="gauge-item">
+          <div class="g-label">SW융합 학생만족도</div>
+          <div class="g-score" style="color:#27AE60">94.00</div>
+          <div class="g-sub">응답 71명</div>
+        </div>
+        <div class="gauge-item">
+          <div class="g-label">SW기초 학생만족도</div>
+          <div class="g-score" style="color:#27AE60">94.10</div>
+          <div class="g-sub">응답 2,019명</div>
+        </div>
+      </div>
+      <div style="margin-top:20px; padding:16px; background:linear-gradient(135deg,#003876,#00529C); border-radius:10px; color:#fff; display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <div style="font-size:12px; opacity:.8;">기업만족도</div>
+          <div style="font-size:36px; font-weight:800; line-height:1.1;">95.9점</div>
+          <div style="font-size:12px; opacity:.8;">응답 36개사 / 조사 50개사</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:12px; opacity:.8;">목표 91점 대비</div>
+          <div style="font-size:22px; font-weight:800; color:#6BCF9F;">+4.9점 ▲</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== SW가치확산 ===== -->
+  <div class="section-title">📢 SW가치확산 교육</div>
+
+  <div class="chart-grid cols3">
+    <div class="chart-card">
+      <h3>교육 유형별 건수</h3>
+      <div class="chart-wrap" style="height:240px">
+        <canvas id="valueSpreadChart"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <h3>교육 대상별 인원 분포</h3>
+      <div class="chart-wrap" style="height:240px">
+        <canvas id="valueAudienceChart"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <h3>SW가치확산 주요 실적</h3>
+      <div style="display:grid; gap:10px; margin-top:8px;">
+        <div style="padding:12px; background:#EEF2FA; border-radius:8px; display:flex; justify-content:space-between;">
+          <span style="font-size:13px;color:#6B7A99;">교육 건수 (정규+특강)</span>
+          <span style="font-size:18px;font-weight:800;color:#003876;">63건</span>
+        </div>
+        <div style="padding:12px; background:#EEF2FA; border-radius:8px; display:flex; justify-content:space-between;">
+          <span style="font-size:13px;color:#6B7A99;">총 교육인원</span>
+          <span style="font-size:18px;font-weight:800;color:#003876;">8,562명</span>
+        </div>
+        <div style="padding:12px; background:#EEF2FA; border-radius:8px; display:flex; justify-content:space-between;">
+          <span style="font-size:13px;color:#6B7A99;">초중등 대상</span>
+          <span style="font-size:18px;font-weight:800;color:#003876;">6,159명</span>
+        </div>
+        <div style="padding:12px; background:#EEF2FA; border-radius:8px; display:flex; justify-content:space-between;">
+          <span style="font-size:13px;color:#6B7A99;">대학생 대상</span>
+          <span style="font-size:18px;font-weight:800;color:#003876;">1,115명</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+const COLORS = {
+  primary:  '#003876',
+  accent:   '#E8452C',
+  green:    '#27AE60',
+  yellow:   '#F5A623',
+  teal:     '#17A2B8',
+  purple:   '#6F42C1',
+  gray:     '#6B7A99',
+  skyblue:  '#4A90D9',
+};
+const palette = [COLORS.primary, COLORS.skyblue, COLORS.green, COLORS.yellow, COLORS.accent, COLORS.teal, COLORS.purple];
+
+// ── 공통 Chart.js 기본 설정 ──
+Chart.defaults.font.family = "'Noto Sans KR', Arial, sans-serif";
+Chart.defaults.font.size = 12;
+Chart.defaults.color = '#6B7A99';
+
+// ── 1. 달성률 레이더 차트 ──
+new Chart(document.getElementById('achievementChart'), {
+  type: 'bar',
+  data: {
+    labels: ['SW참여인원','SW배출인원','SW창업률','인턴십이수율','산학참여율','학생만족도','기업만족도','온라인강좌','콘텐츠활용','취업률'],
+    datasets: [{
+      label: '목표 (100%)',
+      data: [100,100,100,100,100,100,100,100,100,100],
+      backgroundColor: 'rgba(107,122,153,0.2)',
+      borderColor: '#DDE3EE',
+      borderWidth: 1,
+    },{
+      label: '달성률 (%)',
+      data: [118.5, 148.8, 159.5, 113.6, 105.9, 104.4, 105.4, 218.2, 150.0, 89.5],
+      backgroundColor: [
+        '#27AE60','#27AE60','#27AE60','#27AE60','#27AE60',
+        '#27AE60','#27AE60','#27AE60','#27AE60','#E8452C'
+      ],
+      borderRadius: 4,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { position: 'bottom' } },
+    scales: {
+      y: { beginAtZero: true, max: 250,
+        ticks: { callback: v => v + '%' },
+        grid: { color: '#EEF2FA' }
+      }
+    }
+  }
+});
+
+// ── 2. 인원 지표 비교 ──
+new Chart(document.getElementById('headcountChart'), {
+  type: 'bar',
+  data: {
+    labels: ['SW참여인원', 'SW배출인원'],
+    datasets: [
+      { label: '목표', data: [1800, 340], backgroundColor: 'rgba(107,122,153,0.4)', borderRadius: 4 },
+      { label: '실적', data: [2133, 506], backgroundColor: [COLORS.green, COLORS.skyblue], borderRadius: 4 }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { position: 'bottom' } },
+    scales: { y: { beginAtZero: true, grid: { color: '#EEF2FA' } } }
+  }
+});
+
+// ── 3. 학과별 교원 ──
+new Chart(document.getElementById('facultyChart'), {
+  type: 'bar',
+  data: {
+    labels: ['컴퓨터학부','ICT융합학부','수리데이터','로봇공학과','인공지능학과'],
+    datasets: [
+      { label: '전임', data: [22, 9, 6, 9, 8], backgroundColor: COLORS.primary, borderRadius: 4 },
+      { label: '비전임', data: [17, 12, 6, 2, 0], backgroundColor: COLORS.skyblue, borderRadius: 4 }
+    ]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { position: 'bottom' } },
+    scales: { x: { stacked: true, grid: { color: '#EEF2FA' } }, y: { stacked: true } }
+  }
+});
+
+// ── 4. 교과목 현황 ──
+new Chart(document.getElementById('courseChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['SW전공 기존과목', 'SW전공 신규과목', '신기술 신규과목'],
+    datasets: [{ data: [252, 9, 11], backgroundColor: [COLORS.primary, COLORS.skyblue, COLORS.green], hoverOffset: 4 }]
+  },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+});
+
+// ── 5. 수혜인원 ──
+new Chart(document.getElementById('beneficiaryChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['SW전공', 'SW연계전공', 'SW기초교육'],
+    datasets: [{ data: [1273, 632, 3557], backgroundColor: [COLORS.primary, COLORS.skyblue, COLORS.green], hoverOffset: 4 }]
+  },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+});
+
+// ── 6. 배출인원 ──
+new Chart(document.getElementById('graduateChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['SW전공', 'SW연계전공', 'SW기초교육'],
+    datasets: [{ data: [274, 165, 681], backgroundColor: [COLORS.primary, COLORS.skyblue, COLORS.green], hoverOffset: 4 }]
+  },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+});
+
+// ── 7. 학과별 취업 ──
+new Chart(document.getElementById('employChart'), {
+  type: 'bar',
+  data: {
+    labels: ['컴퓨터학부', 'ICT융합학부', '수리데이터', '로봇공학과'],
+    datasets: [
+      { label: '졸업자', data: [113, 62, 23, 31], backgroundColor: 'rgba(0,56,118,0.3)', borderRadius: 4 },
+      { label: '취업자', data: [59, 30, 11, 15], backgroundColor: COLORS.green, borderRadius: 4 }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { position: 'bottom' } },
+    scales: { y: { beginAtZero: true, grid: { color: '#EEF2FA' } } }
+  }
+});
+
+// ── 8. 취업률 도넛 ──
+new Chart(document.getElementById('employRateChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['취업자 115명', '취업자 외 114명'],
+    datasets: [{
+      data: [115, 114],
+      backgroundColor: [COLORS.green, '#EEF2FA'],
+      borderWidth: 0,
+      hoverOffset: 4
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    cutout: '70%',
+    plugins: {
+      legend: { position: 'bottom' },
+      tooltip: { callbacks: { label: ctx => ctx.label + ' (' + Math.round(ctx.parsed / 229 * 100) + '%)' } }
+    }
+  },
+  plugins: [{
+    id: 'centerText',
+    afterDraw(chart) {
+      const { ctx, chartArea: { left, right, top, bottom } } = chart;
+      ctx.save();
+      const cx = (left + right) / 2, cy = (top + bottom) / 2;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = 'bold 30px Noto Sans KR';
+      ctx.fillStyle = '#003876';
+      ctx.fillText('50.2%', cx, cy - 10);
+      ctx.font = '12px Noto Sans KR';
+      ctx.fillStyle = '#6B7A99';
+      ctx.fillText('취업률', cx, cy + 18);
+      ctx.restore();
+    }
+  }]
+});
+
+// ── 9. 창업 분야 ──
+new Chart(document.getElementById('startupTypeChart'), {
+  type: 'pie',
+  data: {
+    labels: ['SW분야 창업 (9건)', '기타 창업 (1건)'],
+    datasets: [{ data: [9, 1], backgroundColor: [COLORS.green, COLORS.yellow], hoverOffset: 4 }]
+  },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+});
+
+// ── 10. 인턴십 교육방식 ──
+new Chart(document.getElementById('internModeChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['비대면 (75건)', '대면 (1건)'],
+    datasets: [{ data: [75, 1], backgroundColor: [COLORS.primary, COLORS.skyblue], hoverOffset: 4 }]
+  },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+});
+
+// ── 11. 해외교육 ──
+new Chart(document.getElementById('abroadChart'), {
+  type: 'pie',
+  data: {
+    labels: ['해외교육 (5건)', '교환학생 (1건)', '대면탐방 (1건)'],
+    datasets: [{ data: [5, 1, 1], backgroundColor: [COLORS.primary, COLORS.green, COLORS.yellow], hoverOffset: 4 }]
+  },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+});
+
+// ── 12. MOOC 강좌 유형 ──
+new Chart(document.getElementById('moocTypeChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['단방향 강좌', '양방향 강좌'],
+    datasets: [{ data: [19, 29], backgroundColor: [COLORS.skyblue, COLORS.primary], hoverOffset: 4 }]
+  },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+});
+
+// ── 13. MOOC 수강 대상 ──
+new Chart(document.getElementById('moocAudienceChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['일반인', '초중등', '기타'],
+    datasets: [{ data: [35, 10, 3], backgroundColor: [COLORS.primary, COLORS.green, COLORS.gray], hoverOffset: 4 }]
+  },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+});
+
+// ── 14. 산학협력 유형 ──
+new Chart(document.getElementById('industryTypeChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['비정규과정 (38건)', '정규과정 (10건)'],
+    datasets: [{ data: [38, 10], backgroundColor: [COLORS.primary, COLORS.green], hoverOffset: 4 }]
+  },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+});
+
+// ── 15. 만족도 차트 ──
+new Chart(document.getElementById('satisfactionChart'), {
+  type: 'bar',
+  data: {
+    labels: ['SW전공', 'SW융합', 'SW기초'],
+    datasets: [{
+      label: '학생만족도 (점)',
+      data: [94.33, 94.00, 94.10],
+      backgroundColor: [COLORS.primary, COLORS.skyblue, COLORS.green],
+      borderRadius: 6,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      y: { min: 80, max: 100, grid: { color: '#EEF2FA' },
+        ticks: { callback: v => v + '점' } }
+    }
+  }
+});
+
+// ── 16. SW가치확산 교육유형 ──
+new Chart(document.getElementById('valueSpreadChart'), {
+  type: 'bar',
+  data: {
+    labels: ['SW캠프', '경진대회', '세미나', '기타'],
+    datasets: [{
+      label: '건수',
+      data: [105, 2, 198, 1],
+      backgroundColor: [COLORS.primary, COLORS.green, COLORS.skyblue, COLORS.gray],
+      borderRadius: 4,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: { y: { beginAtZero: true, grid: { color: '#EEF2FA' } } }
+  }
+});
+
+// ── 17. SW가치확산 대상 ──
+new Chart(document.getElementById('valueAudienceChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['초중등 6,159명', '대학생 1,115명', '교사 등 210명', '기타 1,078명'],
+    datasets: [{
+      data: [6159, 1115, 210, 1078],
+      backgroundColor: [COLORS.primary, COLORS.green, COLORS.yellow, COLORS.gray],
+      hoverOffset: 4
+    }]
+  },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+});
+</script>
+</body>
+</html>
